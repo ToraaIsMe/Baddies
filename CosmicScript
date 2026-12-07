@@ -1,0 +1,1486 @@
+-- ══════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+
+-- ═══════════════════════════════════════════════════════════════
+-- Auto Tutorial
+-- ═══════════════════════════════════════════════════════════════
+task.spawn(function()
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local Players = game:GetService("Players")
+    local Workspace = game:GetService("Workspace")
+    if game.PlaceId ~= 138940708178498 then return end
+    local player = Players.LocalPlayer
+    local character = player.Character or player.CharacterAdded:Wait()
+    local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+    local tool = player.Backpack:FindFirstChild("1 punches") or character:FindFirstChild("1 punches")
+    if tool then player.Character.Humanoid:EquipTool(tool) end
+    ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/StartCutscene"):FireServer()
+    task.wait(1)
+    humanoidRootPart.CFrame = CFrame.new(-4, 9, 29)
+    local jEvent = ReplicatedStorage:WaitForChild("JALADADEPELOEVENT")
+    for i = 1, 3 do jEvent:FireServer() task.wait(0.1) end
+    task.wait(3)
+    local tutBot = Workspace:WaitForChild("TutorialBot")
+    local tutHead = tutBot:WaitForChild("Head")
+    local tutHRP = tutBot:WaitForChild("HumanoidRootPart")
+    local punchOff = CFrame.new(0, tutHead.Size.Y / 2 + humanoidRootPart.Size.Y / 2, 0)
+    humanoidRootPart.CFrame = tutHead.CFrame * punchOff
+    local punchEvent = ReplicatedStorage:WaitForChild("PUNCHEVENT")
+    local st = tick()
+    while (tick() - st) < 4 do
+        humanoidRootPart.CFrame = tutHead.CFrame * punchOff
+        punchEvent:FireServer(1)
+        task.wait(0.1)
+    end
+    local stompOff = CFrame.new(0, tutHRP.Size.Y / 2 + humanoidRootPart.Size.Y / 2, 0)
+    local stompEvent = ReplicatedStorage:WaitForChild("STOMPEVENT")
+    for i = 1, 10 do
+        humanoidRootPart.CFrame = tutHRP.CFrame * stompOff
+        stompEvent:FireServer()
+        task.wait(0.05)
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════════
+-- Window
+-- ═══════════════════════════════════════════════════════════════
+local Window = Fluent:CreateWindow({
+    Title = "Cosmic Script",
+    SubTitle = "",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(580, 460),
+    Acrylic = true,
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+-- ═══════════════════════════════════════════════════════════════
+-- Shared Variables
+-- ═══════════════════════════════════════════════════════════════
+local UIS = game:GetService("UserInputService")
+_G.keybindsBlocked = false
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local LP = Players.LocalPlayer
+local mouse = LP:GetMouse()
+local camera = Workspace.CurrentCamera
+
+local function getNearestToMouse()
+    local closest, shortest = nil, 800
+    local mP = Vector2.new(mouse.X, mouse.Y)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local sp, vis = camera:WorldToScreenPoint(p.Character.HumanoidRootPart.Position)
+            if vis then
+                local d = (Vector2.new(sp.X, sp.Y) - mP).Magnitude
+                if d < shortest then shortest = d; closest = p end
+            end
+        end
+    end
+    return closest
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- TABS
+-- ═══════════════════════════════════════════════════════════════
+local Tabs = {
+    Fight = Window:AddTab({ Title = "Fight", Icon = "" }),
+    Guns = Window:AddTab({ Title = "Guns", Icon = "" }),
+    Visuals = Window:AddTab({ Title = "Visuals", Icon = "" }),
+    Farms = Window:AddTab({ Title = "Farms", Icon = "" }),
+    Misc = Window:AddTab({ Title = "Misc", Icon = "" }),
+    OPTools = Window:AddTab({ Title = "OP Tools", Icon = "" }),
+    Macro = Window:AddTab({ Title = "Macro", Icon = "" })
+}
+
+local Options = Fluent.Options
+
+-- ═══════════════════════════════════════════════════════════════
+-- FIGHT TAB
+-- ═══════════════════════════════════════════════════════════════
+local punchEnabled = false
+local lastPunch = 0
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local HRP = Char:WaitForChild("HumanoidRootPart")
+    LP.CharacterAdded:Connect(function(c) Char = c; HRP = c:WaitForChild("HumanoidRootPart") end)
+    RunService.Heartbeat:Connect(function()
+        if not punchEnabled or not HRP then return end
+        if tick() - lastPunch < 0.05 then return end
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP and p.Character then
+                local oHRP = p.Character:FindFirstChild("HumanoidRootPart")
+                local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                if oHRP and hum and hum.Health > 0 then
+                    local sa = HRP.Size * 0.5; local sb = oHRP.Size * 0.5
+                    local d = HRP.Position - oHRP.Position
+                    if math.abs(d.X) <= (sa.X + sb.X) and math.abs(d.Y) <= (sa.Y + sb.Y) and math.abs(d.Z) <= (sa.Z + sb.Z) then
+                        lastPunch = tick()
+                        pcall(function() ReplicatedStorage:WaitForChild("PUNCHEVENT"):FireServer(1) end)
+                        break
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+Tabs.Fight:AddToggle("autofight", { Title = "⚔️ Auto Fight [B]", Default = false })
+Options.autofight:OnChanged(function(v) punchEnabled = v end)
+
+UIS.InputBegan:Connect(function(i, gp)
+    if gp or _G.keybindsBlocked then return end
+    if i.KeyCode == Enum.KeyCode.B then punchEnabled = not punchEnabled end
+end)
+
+local hitboxEnabled = false
+local hitboxSize = Vector3.new(25, 15, 15)
+local originalSizes = {}
+
+local function parseHitbox(str)
+    local x, y, z = str:match("^(%d+),(%d+),(%d+)$")
+    x, y, z = tonumber(x), tonumber(y), tonumber(z)
+    if x and y and z then
+        return Vector3.new(math.clamp(x, 1, 500), math.clamp(y, 1, 500), math.clamp(z, 1, 500))
+    end
+    return Vector3.new(25, 15, 15)
+end
+
+Tabs.Fight:AddInput("hitboxsize", { Title = "Hitbox Size (X,Y,Z)", Default = "25,15,15", Placeholder = "25,15,15" })
+Options.hitboxsize:OnChanged(function(s) hitboxSize = parseHitbox((s:gsub("%s+", ""))) end)
+
+Tabs.Fight:AddToggle("expandhitbox", { Title = "Expand Hitbox", Default = false })
+Options.expandhitbox:OnChanged(function(v)
+    hitboxEnabled = v
+    if not v then
+        for p, sz in pairs(originalSizes) do
+            if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                p.Character.HumanoidRootPart.Size = sz
+                p.Character.HumanoidRootPart.Transparency = 0
+            end
+        end
+        originalSizes = {}
+    end
+end)
+
+task.spawn(function()
+    while true do
+        if hitboxEnabled then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local hrp = p.Character.HumanoidRootPart
+                    if not originalSizes[p] then originalSizes[p] = hrp.Size end
+                    hrp.Size = hitboxSize
+                    hrp.Transparency = 0.8
+                    hrp.CanCollide = false
+                end
+            end
+        end
+        task.wait(1)
+    end
+end)
+Players.PlayerRemoving:Connect(function(p) originalSizes[p] = nil end)
+
+local stompEnabled = false
+local lastStomp = 0
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local HRP = Char:WaitForChild("HumanoidRootPart")
+    LP.CharacterAdded:Connect(function(c) Char = c; HRP = c:WaitForChild("HumanoidRootPart") end)
+    RunService.Heartbeat:Connect(function()
+        if not stompEnabled or not HRP then return end
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP and p.Character then
+                local oHRP = p.Character:FindFirstChild("HumanoidRootPart")
+                local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                if oHRP and hum and hum.Health > 0 and hum.Health < 5 then
+                    local sa = HRP.Size * 0.5; local sb = oHRP.Size * 0.5
+                    local d = HRP.Position - oHRP.Position
+                    if math.abs(d.X) <= (sa.X + sb.X) and math.abs(d.Y) <= (sa.Y + sb.Y) and math.abs(d.Z) <= (sa.Z + sb.Z) then
+                        if tick() - lastStomp >= 0.4 then
+                            lastStomp = tick()
+                            pcall(function() ReplicatedStorage:WaitForChild("STOMPEVENT"):FireServer() end)
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+Tabs.Fight:AddToggle("autostomp", { Title = "👣 Auto Stomp", Default = false })
+Options.autostomp:OnChanged(function(v) stompEnabled = v end)
+
+local hairEnabled = false
+task.spawn(function()
+    while true do
+        if hairEnabled then
+            pcall(function() ReplicatedStorage:WaitForChild("JALADADEPELOEVENT"):FireServer() end)
+            task.wait(0.01)
+        else
+            task.wait(0.1)
+        end
+    end
+end)
+
+Tabs.Fight:AddToggle("autograb", { Title = "✋ Auto Grab Hair [N]", Default = false })
+Options.autograb:OnChanged(function(v) hairEnabled = v end)
+
+UIS.InputBegan:Connect(function(i, gp)
+    if gp or _G.keybindsBlocked then return end
+    if i.KeyCode == Enum.KeyCode.N then hairEnabled = not hairEnabled end
+end)
+
+local function makeInstantHitWeapon()
+    local enabled = false
+    local lockedT, highlight, originalSize
+
+    local function resetH(p)
+        if p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") and originalSize then
+            p.Character.HumanoidRootPart.Size = originalSize
+            p.Character.HumanoidRootPart.Transparency = 0
+            originalSize = nil
+        end
+    end
+    local function expandH(p)
+        if p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = p.Character.HumanoidRootPart
+            originalSize = hrp.Size
+            hrp.Size = Vector3.new(500, 500, 500)
+            hrp.Transparency = 0.9
+            hrp.CanCollide = false
+        end
+    end
+    local function removeHigh()
+        if highlight then highlight:Destroy(); highlight = nil end
+    end
+    local function applyHigh(p)
+        removeHigh()
+        if p and p.Character then
+            highlight = Instance.new("Highlight", p.Character)
+            highlight.FillColor = Color3.fromRGB(255, 50, 50)
+            highlight.OutlineColor = Color3.fromRGB(255, 150, 50)
+        end
+    end
+
+    Workspace:WaitForChild("Bullets").ChildAdded:Connect(function(b)
+        if not enabled or not b:IsA("BasePart") then return end
+        b.CanCollide = false
+        local ti = b:FindFirstChildWhichIsA("TouchTransmitter")
+        if ti then ti:Destroy() end
+        task.spawn(function()
+            while b and b.Parent and enabled do
+                local t = lockedT or getNearestToMouse()
+                if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
+                    b.CFrame = CFrame.new(t.Character.HumanoidRootPart.Position)
+                end
+                RunService.RenderStepped:Wait()
+            end
+        end)
+    end)
+
+    task.spawn(function()
+        while true do
+            if enabled then
+                local t = getNearestToMouse()
+                if t ~= lockedT then
+                    resetH(lockedT)
+                    lockedT = t
+                    expandH(lockedT)
+                    applyHigh(lockedT)
+                end
+            end
+            task.wait(0.2)
+        end
+    end)
+
+    return function(v)
+        enabled = v
+        if not enabled then resetH(lockedT); removeHigh(); lockedT = nil end
+    end
+end
+
+local taserCallback = makeInstantHitWeapon()
+local grenadeCallback = makeInstantHitWeapon()
+local throwablesCallback = makeInstantHitWeapon()
+
+Tabs.Fight:AddToggle("taseri", { Title = "⚡ Taser: Instant Hit — Nearest", Default = false })
+Options.taseri:OnChanged(taserCallback)
+
+Tabs.Fight:AddToggle("grenadei", { Title = "💣 Grenade Launcher: Instant Hit — Nearest", Default = false })
+Options.grenadei:OnChanged(grenadeCallback)
+
+Tabs.Fight:AddToggle("throwi", { Title = "🎯 Throwables: Instant Hit — Nearest", Default = false })
+Options.throwi:OnChanged(throwablesCallback)
+
+-- ═══════════════════════════════════════════════════════════════
+-- GUNS TAB
+-- ═══════════════════════════════════════════════════════════════
+_G.silentAimTargets = {}
+local playerDropdown = Tabs.Guns:AddDropdown("silenttargets", {
+    Title = "Select Silent Aim Targets",
+    Values = (function()
+        local t = {}
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP then table.insert(t, p.Name) end
+        end
+        return t
+    end)(),
+    Multi = true,
+    Default = {}
+})
+
+playerDropdown:OnChanged(function(selected)
+    _G.silentAimTargets = {}
+    for name, state in next, selected do
+        if state then
+            local p = Players:FindFirstChild(name)
+            if p then table.insert(_G.silentAimTargets, p) end
+        end
+    end
+end)
+
+task.spawn(function()
+    task.wait(2)
+    while true do
+        local opts = {}
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LP then table.insert(opts, p.Name) end
+        end
+        pcall(function() playerDropdown:Refresh(opts) end)
+        task.wait(5)
+    end
+end)
+
+local silentEnabled = false
+task.spawn(function()
+    local bulletsFolder = Workspace:WaitForChild("Bullets")
+    bulletsFolder.ChildAdded:Connect(function(bullet)
+        if not silentEnabled or not bullet:IsA("MeshPart") then return end
+        bullet.CanCollide = false
+        local ti = bullet:FindFirstChildWhichIsA("TouchTransmitter")
+        if ti then ti:Destroy() end
+        task.spawn(function()
+            while bullet and bullet.Parent and silentEnabled do
+                if #_G.silentAimTargets == 0 then
+                    RunService.RenderStepped:Wait()
+                else
+                    local targets = _G.silentAimTargets
+                    local idx = (math.floor(tick() * 20) % #targets) + 1
+                    local target = targets[idx]
+                    if target and target.Character then
+                        local part = target.Character:FindFirstChild("Head") or target.Character:FindFirstChild("HumanoidRootPart")
+                        if part then bullet.CFrame = CFrame.new(part.Position) end
+                    end
+                end
+                RunService.RenderStepped:Wait()
+            end
+        end)
+    end)
+end)
+
+Tabs.Guns:AddToggle("silentaim", { Title = "🎯 Silent Aim ON/OFF", Default = false })
+Options.silentaim:OnChanged(function(v) silentEnabled = v end)
+
+-- Flamethrower
+local flameNearestEnabled = false
+local flameNearestTracked = {}
+local flameNearestLocked = nil
+local flameNearestHighlight = nil
+local flameNearestConn
+
+task.spawn(function()
+    local bulletsFolder = Workspace:WaitForChild("Bullets")
+    bulletsFolder.ChildAdded:Connect(function(b)
+        if not flameNearestEnabled or not b:IsA("BasePart") then return end
+        flameNearestTracked[b] = flameNearestLocked
+    end)
+end)
+
+Tabs.Guns:AddToggle("flamesilent", { Title = "🔥 Flamethrower Silent Aim: Nearest", Default = false })
+Options.flamesilent:OnChanged(function(v)
+    flameNearestEnabled = v
+    if v then
+        if flameNearestConn then flameNearestConn:Disconnect() end
+        flameNearestConn = RunService.RenderStepped:Connect(function()
+            local t = getNearestToMouse()
+            if t then
+                flameNearestLocked = t
+                if flameNearestHighlight then flameNearestHighlight:Destroy() end
+                flameNearestHighlight = Instance.new("Highlight", t.Character)
+                flameNearestHighlight.FillColor = Color3.fromRGB(180, 50, 255)
+                flameNearestHighlight.OutlineColor = Color3.fromRGB(180, 50, 255)
+            end
+            for b in pairs(flameNearestTracked) do
+                if not b or not b.Parent then
+                    flameNearestTracked[b] = nil
+                elseif flameNearestLocked and flameNearestLocked.Character then
+                    local part = flameNearestLocked.Character:FindFirstChild("Head") or flameNearestLocked.Character:FindFirstChild("HumanoidRootPart")
+                    if part then b.CFrame = CFrame.new(part.Position) end
+                end
+            end
+        end)
+    else
+        if flameNearestConn then flameNearestConn:Disconnect(); flameNearestConn = nil end
+        if flameNearestHighlight then flameNearestHighlight:Destroy(); flameNearestHighlight = nil end
+        flameNearestLocked = nil
+        flameNearestTracked = {}
+    end
+end)
+
+local flameAllEnabled = false
+local flameAllTracked = {}
+task.spawn(function()
+    local bulletsFolder = Workspace:WaitForChild("Bullets")
+    bulletsFolder.ChildAdded:Connect(function(b)
+        if not flameAllEnabled or not b:IsA("BasePart") then return end
+        flameAllTracked[b] = true
+        task.spawn(function()
+            while flameAllTracked[b] and b.Parent do
+                for _, p in ipairs(Players:GetPlayers()) do
+                    if p ~= LP and p.Character then
+                        local part = p.Character:FindFirstChild("Head") or p.Character:FindFirstChild("HumanoidRootPart")
+                        if part then b.CFrame = CFrame.new(part.Position); task.wait(0.001) end
+                    end
+                end
+                RunService.RenderStepped:Wait()
+            end
+        end)
+    end)
+end)
+
+Tabs.Guns:AddToggle("flameall", { Title = "🔥 Flamethrower Aim: All Players", Default = false })
+Options.flameall:OnChanged(function(v)
+    flameAllEnabled = v
+    if not v then flameAllTracked = {} end
+end)
+
+-- RPG
+local rpgEnabled = false
+local rpgTracked = {}
+local rpgLocked = nil
+local rpgHighlight = nil
+local rpgConn
+local RPG_SPEED = 500
+
+task.spawn(function()
+    local bulletsFolder = Workspace:WaitForChild("Bullets")
+    bulletsFolder.ChildAdded:Connect(function(b)
+        if not rpgEnabled or not b:IsA("MeshPart") then return end
+        b.CanCollide = false
+        local ti = b:FindFirstChildWhichIsA("TouchTransmitter")
+        if ti then ti:Destroy() end
+        if not rpgLocked then rpgLocked = getNearestToMouse() end
+        if rpgLocked then rpgTracked[b] = rpgLocked end
+    end)
+end)
+
+Tabs.Guns:AddToggle("rpgsilent", { Title = "🚀 RPG Silent Aim: Nearest + Wall Bang", Default = false })
+Options.rpgsilent:OnChanged(function(v)
+    rpgEnabled = v
+    if v then
+        if rpgConn then rpgConn:Disconnect() end
+        rpgConn = RunService.RenderStepped:Connect(function(dt)
+            local closest = getNearestToMouse()
+            if closest ~= rpgLocked then
+                if rpgHighlight then rpgHighlight:Destroy() end
+                rpgLocked = closest
+                if closest then
+                    rpgHighlight = Instance.new("Highlight", closest.Character)
+                    rpgHighlight.FillColor = Color3.fromRGB(200, 80, 255)
+                    rpgHighlight.OutlineColor = Color3.fromRGB(200, 80, 255)
+                end
+            end
+            for b, target in pairs(rpgTracked) do
+                if not b or not b.Parent or not target or not target.Character then
+                    rpgTracked[b] = nil
+                else
+                    local part = target.Character:FindFirstChild("Head") or target.Character:FindFirstChild("HumanoidRootPart")
+                    if part then
+                        local dir = part.Position - b.Position
+                        local step = dir.Unit * RPG_SPEED * dt
+                        if step.Magnitude > dir.Magnitude then step = dir end
+                        b.CFrame = CFrame.new(b.Position + step)
+                    end
+                end
+            end
+        end)
+    else
+        if rpgConn then rpgConn:Disconnect(); rpgConn = nil end
+        if rpgHighlight then rpgHighlight:Destroy(); rpgHighlight = nil end
+        rpgLocked = nil; rpgTracked = {}
+    end
+end)
+
+-- Vehicle Mods
+local vSpeedActive, vAccelActive, vBrakeActive = false, false, false
+local vSpeedVal, vAccelVal, vBrakeVal, vFlyVal = 45, 25, 105, 50
+
+local function applyVehicleAttr(attr, val)
+    for _, vh in ipairs(Workspace:WaitForChild("Vehicles"):GetChildren()) do
+        if vh:IsA("Model") then
+            local e = vh:FindFirstChild("Engine")
+            if e and e:GetAttribute(attr) ~= nil then e:SetAttribute(attr, val) end
+        end
+    end
+end
+
+Tabs.Guns:AddSlider("vspeedval", { Title = "Vehicle Max Speed", Min = 0, Max = 500, Default = 45, Rounding = 0 })
+Options.vspeedval:OnChanged(function(v) vSpeedVal = v; if vSpeedActive then applyVehicleAttr("forwardMaxSpeed", v) end end)
+Tabs.Guns:AddToggle("vspeed", { Title = "Enable Max Speed", Default = false })
+Options.vspeed:OnChanged(function(v) vSpeedActive = v; applyVehicleAttr("forwardMaxSpeed", v and vSpeedVal or 45) end)
+
+Tabs.Guns:AddSlider("vaccelval", { Title = "Vehicle Acceleration", Min = 0, Max = 200, Default = 25, Rounding = 0 })
+Options.vaccelval:OnChanged(function(v) vAccelVal = v; if vAccelActive then applyVehicleAttr("acceleration", v) end end)
+Tabs.Guns:AddToggle("vaccel", { Title = "Enable Acceleration", Default = false })
+Options.vaccel:OnChanged(function(v) vAccelActive = v; applyVehicleAttr("acceleration", v and vAccelVal or 25) end)
+
+Tabs.Guns:AddSlider("vbrakeval", { Title = "Vehicle Braking", Min = 0, Max = 500, Default = 105, Rounding = 0 })
+Options.vbrakeval:OnChanged(function(v) vBrakeVal = v; if vBrakeActive then applyVehicleAttr("braking", v) end end)
+Tabs.Guns:AddToggle("vbrake", { Title = "Enable Braking", Default = false })
+Options.vbrake:OnChanged(function(v) vBrakeActive = v; applyVehicleAttr("braking", v and vBrakeVal or 105) end)
+
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local Humanoid = Char:WaitForChild("Humanoid")
+    local HRP = Char:WaitForChild("HumanoidRootPart")
+    local ORIG_GRAVITY = Workspace.Gravity
+    local FK = {W=false, A=false, S=false, D=false, Space=false, LeftShift=false}
+    local flying, flyConn
+
+    LP.CharacterAdded:Connect(function(c)
+        Char = c; Humanoid = c:WaitForChild("Humanoid"); HRP = c:WaitForChild("HumanoidRootPart")
+    end)
+
+    _G._cosmic_vfly = function(v)
+        if v then
+            local seat = Humanoid.SeatPart
+            if not seat or not seat:IsA("VehicleSeat") then return end
+            Workspace.Gravity = 0
+            flying = true
+            flyConn = RunService.Heartbeat:Connect(function()
+                if not flying or not HRP then return end
+                local seat2 = Humanoid.SeatPart
+                if not seat2 or not seat2:IsA("VehicleSeat") then
+                    flying = false; Workspace.Gravity = ORIG_GRAVITY
+                    if flyConn then flyConn:Disconnect(); flyConn = nil end
+                    return
+                end
+                local md = Vector3.zero
+                if FK.W then md += camera.CFrame.LookVector end
+                if FK.S then md -= camera.CFrame.LookVector end
+                if FK.A then md -= camera.CFrame.RightVector end
+                if FK.D then md += camera.CFrame.RightVector end
+                if FK.Space then md += Vector3.new(0, 1, 0) end
+                if FK.LeftShift then md -= Vector3.new(0, 1, 0) end
+                if md.Magnitude > 0 then md = md.Unit end
+                local model = seat2:FindFirstAncestorOfClass("Model")
+                if model and model.PrimaryPart then
+                    model:SetPrimaryPartCFrame(model.PrimaryPart.CFrame + (md * vFlyVal * 0.1))
+                end
+            end)
+        else
+            flying = false
+            if flyConn then flyConn:Disconnect(); flyConn = nil end
+            Workspace.Gravity = ORIG_GRAVITY
+        end
+    end
+
+    UIS.InputBegan:Connect(function(i, gp)
+        if gp then return end
+        local k = i.KeyCode
+        if k == Enum.KeyCode.W then FK.W = true
+        elseif k == Enum.KeyCode.A then FK.A = true
+        elseif k == Enum.KeyCode.S then FK.S = true
+        elseif k == Enum.KeyCode.D then FK.D = true
+        elseif k == Enum.KeyCode.Space then FK.Space = true
+        elseif k == Enum.KeyCode.LeftShift then FK.LeftShift = true end
+    end)
+    UIS.InputEnded:Connect(function(i, gp)
+        if gp then return end
+        local k = i.KeyCode
+        if k == Enum.KeyCode.W then FK.W = false
+        elseif k == Enum.KeyCode.A then FK.A = false
+        elseif k == Enum.KeyCode.S then FK.S = false
+        elseif k == Enum.KeyCode.D then FK.D = false
+        elseif k == Enum.KeyCode.Space then FK.Space = false
+        elseif k == Enum.KeyCode.LeftShift then FK.LeftShift = false end
+    end)
+end)
+
+Tabs.Guns:AddSlider("vflyval", { Title = "Vehicle Fly Speed", Min = 10, Max = 500, Default = 50, Rounding = 0 })
+Options.vflyval:OnChanged(function(v) vFlyVal = v end)
+Tabs.Guns:AddToggle("vfly", { Title = "Vehicle Fly [PC]", Default = false })
+Options.vfly:OnChanged(function(v) if _G._cosmic_vfly then _G._cosmic_vfly(v) end end)
+
+-- ═══════════════════════════════════════════════════════════════
+-- VISUALS TAB
+-- ═══════════════════════════════════════════════════════════════
+local espToggles = {PlayerEsp=false, ItemEsp=false, MoneyEsp=false, RobberyEsp=false, Tracers=false}
+local highlights = {PlayerEsp={}, ItemEsp={}, MoneyEsp={}, RobberyEsp={}, Tracers={}}
+
+local function clearHL(t)
+    for _, h in ipairs(highlights[t]) do if h and h.Parent then h:Destroy() end end
+    highlights[t] = {}
+end
+
+local function createBoxHL(part, color, t)
+    local h = Instance.new("BoxHandleAdornment")
+    h.Adornee = part; h.Size = part.Size; h.Color3 = color
+    h.AlwaysOnTop = true; h.ZIndex = 10; h.Transparency = 0.3; h.Parent = part
+    table.insert(highlights[t], h)
+end
+
+local function updatePlayerESP()
+    clearHL("PlayerEsp")
+    if not espToggles.PlayerEsp then return end
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LP and p.Character then
+            local h = p.Character:FindFirstChildOfClass("Highlight")
+            if not h then h = Instance.new("Highlight", p.Character); table.insert(highlights.PlayerEsp, h) end
+            local tc = p.Team and p.Team.TeamColor
+            h.FillColor = tc and tc.Color or Color3.fromRGB(180, 80, 255)
+            h.OutlineColor = Color3.fromRGB(220, 150, 255)
+            h.FillTransparency = 0.4
+            if not p.Character:FindFirstChild("CosmicTag") then
+                local bb = Instance.new("BillboardGui", p.Character)
+                bb.Name = "CosmicTag"; bb.Adornee = p.Character:FindFirstChild("Head")
+                bb.Size = UDim2.new(0, 180, 0, 38); bb.StudsOffset = Vector3.new(0, 3, 0); bb.AlwaysOnTop = true
+                local tl = Instance.new("TextLabel", bb)
+                tl.Size = UDim2.new(1, 0, 1, 0); tl.BackgroundTransparency = 1
+                tl.Text = p.Name; tl.TextColor3 = Color3.fromRGB(220, 170, 255)
+                tl.TextSize = 14; tl.TextStrokeTransparency = 0.5
+                table.insert(highlights.PlayerEsp, bb)
+            end
+        end
+    end
+end
+
+local function updateRobberyESP()
+    clearHL("RobberyEsp")
+    if not espToggles.RobberyEsp then return end
+    local d = Workspace:FindFirstChild("Damageables")
+    if d then
+        for _, o in ipairs(d:GetChildren()) do
+            if o:IsA("Model") and o.PrimaryPart then createBoxHL(o.PrimaryPart, Color3.fromRGB(255, 140, 0), "RobberyEsp")
+            elseif o:IsA("BasePart") then createBoxHL(o, Color3.fromRGB(255, 140, 0), "RobberyEsp") end
+        end
+    end
+    for _, o in ipairs(Workspace:GetChildren()) do
+        if o:IsA("Model") and o.Name:lower():find("atm") and o.PrimaryPart then
+            createBoxHL(o.PrimaryPart, Color3.fromRGB(255, 200, 0), "RobberyEsp")
+        end
+    end
+end
+
+local function updateItemESP()
+    clearHL("ItemEsp")
+    if not espToggles.ItemEsp then return end
+    local pi = Workspace:FindFirstChild("PickUpItems")
+    if pi then
+        for _, o in ipairs(pi:GetChildren()) do
+            if (o:IsA("MeshPart") or o:IsA("UnionOperation")) and o.CanCollide then
+                createBoxHL(o, Color3.fromRGB(100, 255, 100), "ItemEsp")
+            end
+        end
+    end
+end
+
+local function updateMoneyESP()
+    clearHL("MoneyEsp")
+    if not espToggles.MoneyEsp then return end
+    local cf = Workspace:FindFirstChild("Cash")
+    if cf then
+        for _, p in ipairs(cf:GetChildren()) do
+            if p:IsA("BasePart") and p.Name == "Cash" then
+                local h = Instance.new("Highlight", p)
+                h.FillColor = Color3.fromRGB(100, 255, 100)
+                h.OutlineColor = Color3.fromRGB(100, 255, 100)
+                table.insert(highlights.MoneyEsp, h)
+            end
+        end
+    end
+end
+
+local function updateTracers()
+    clearHL("Tracers")
+    if not espToggles.Tracers then return end
+    local lc = LP.Character
+    if not lc or not lc:FindFirstChild("HumanoidRootPart") then return end
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local beam = Instance.new("Beam")
+            beam.FaceCamera = true
+            beam.Color = ColorSequence.new(Color3.fromRGB(180, 80, 255))
+            beam.Width0 = 0.5; beam.Width1 = 0.5
+            beam.Transparency = NumberSequence.new(0.4)
+            local a0 = Instance.new("Attachment", lc.HumanoidRootPart)
+            local a1 = Instance.new("Attachment", p.Character.HumanoidRootPart)
+            beam.Attachment0 = a0; beam.Attachment1 = a1; beam.Parent = Workspace
+            table.insert(highlights.Tracers, beam)
+            table.insert(highlights.Tracers, a0)
+            table.insert(highlights.Tracers, a1)
+        end
+    end
+end
+
+Tabs.Visuals:AddToggle("pesp", { Title = "👤 Player ESP — Team Color Highlight", Default = false })
+Options.pesp:OnChanged(function(v) espToggles.PlayerEsp = v; updatePlayerESP() end)
+
+Tabs.Visuals:AddToggle("tracers", { Title = "📡 Player Tracers", Default = false })
+Options.tracers:OnChanged(function(v) espToggles.Tracers = v; updateTracers() end)
+
+Tabs.Visuals:AddToggle("mesp", { Title = "💰 Money ESP", Default = false })
+Options.mesp:OnChanged(function(v) espToggles.MoneyEsp = v; updateMoneyESP() end)
+
+Tabs.Visuals:AddToggle("iesp", { Title = "🎒 Item ESP", Default = false })
+Options.iesp:OnChanged(function(v) espToggles.ItemEsp = v; updateItemESP() end)
+
+Tabs.Visuals:AddToggle("resp", { Title = "🏦 Robbery ESP", Default = false })
+Options.resp:OnChanged(function(v) espToggles.RobberyEsp = v; updateRobberyESP() end)
+
+task.spawn(function()
+    local last = 0
+    RunService.Heartbeat:Connect(function()
+        if tick() - last < 0.5 then return end
+        last = tick()
+        if espToggles.PlayerEsp then updatePlayerESP() end
+        if espToggles.ItemEsp then updateItemESP() end
+        if espToggles.MoneyEsp then updateMoneyESP() end
+        if espToggles.RobberyEsp then updateRobberyESP() end
+        if espToggles.Tracers then updateTracers() end
+    end)
+end)
+
+-- ═══════════════════════════════════════════════════════════════
+-- FARMS TAB
+-- ═══════════════════════════════════════════════════════════════
+local nailsRunning = false
+task.spawn(function()
+    local punchFolder = Workspace:WaitForChild("SalonPunch")
+    local fightPos = CFrame.new(512, 12, -275)
+    local moving = false
+    local noclipConn
+
+    local function enableNoclip(char)
+        return RunService.Stepped:Connect(function()
+            for _, p in pairs(char:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end)
+    end
+    local function tweenTo(hrp, targetCF)
+        moving = true; noclipConn = enableNoclip(hrp.Parent)
+        while moving do
+            local dir = targetCF.Position - hrp.Position
+            if dir.Magnitude <= 20 then
+                TweenService:Create(hrp, TweenInfo.new(0.35, Enum.EasingStyle.Linear), {CFrame = targetCF}):Play()
+                task.wait(0.35); break
+            end
+            TweenService:Create(hrp, TweenInfo.new(0.35, Enum.EasingStyle.Linear), {CFrame = hrp.CFrame + dir.Unit * 20}):Play()
+            task.wait(0.35)
+        end
+        moving = false
+        if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
+    end
+    local function modifyParts()
+        for _, p in ipairs(punchFolder:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.Size = Vector3.new(100, 100, 100); p.CanCollide = false; p.Transparency = 1
+            end
+        end
+    end
+    local function spamPunch()
+        while nailsRunning do
+            pcall(function()
+                if ReplicatedStorage:FindFirstChild("PUNCHEVENT") then
+                    ReplicatedStorage:WaitForChild("PUNCHEVENT"):FireServer(1)
+                end
+            end)
+            task.wait(0.3)
+        end
+    end
+
+    Tabs.Farms:AddToggle("nails", { Title = "💅 Nails Farm", Default = false })
+    Options.nails:OnChanged(function(v)
+        nailsRunning = v
+        if v then
+            task.spawn(function()
+                local char = LP.Character
+                if char and char:FindFirstChild("HumanoidRootPart") then
+                    task.spawn(function() tweenTo(char.HumanoidRootPart, fightPos) end)
+                    task.wait(0.2); modifyParts(); task.spawn(spamPunch)
+                end
+            end)
+        end
+    end)
+end)
+
+local runningCash = false
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local HRP = Char:WaitForChild("HumanoidRootPart")
+    local moving, noclipConnection
+    local cameraEnabled = false
+
+    LP.CharacterAdded:Connect(function(c) Char = c; HRP = c:WaitForChild("HumanoidRootPart") end)
+
+    RunService.RenderStepped:Connect(function()
+        if cameraEnabled and HRP and camera then
+            camera.CFrame = CFrame.new(HRP.Position + Vector3.new(0, 10, 0), HRP.Position + Vector3.new(0, -10, 5))
+        end
+    end)
+
+    local function enableNoclip(character)
+        return RunService.Stepped:Connect(function()
+            for _, p in ipairs(character:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end)
+    end
+    local function teleportTween(targetPos, speed)
+        moving = true; noclipConnection = enableNoclip(Char)
+        local fPos = targetPos + Vector3.new(0, 4, 0)
+        local dur = math.max((HRP.Position - fPos).Magnitude / speed, 0.3)
+        TweenService:Create(HRP, TweenInfo.new(dur, Enum.EasingStyle.Linear), {CFrame = CFrame.new(fPos)}):Play()
+        task.wait(dur); moving = false
+        if noclipConnection then noclipConnection:Disconnect(); noclipConnection = nil end
+    end
+    local function isUnderground(p) return (p.Position.Y - (p.Size.Y * 0.5)) < 0 end
+    local function isBugged(p)
+        if not p:IsA("BasePart") then return true end
+        if p.Anchored then return true end
+        if p.Size.Magnitude < 0.5 then return true end
+        return false
+    end
+    local function getClosestCash()
+        local folder = Workspace:FindFirstChild("Cash")
+        if not folder then return nil end
+        local closest, dist = nil, math.huge
+        for _, c in ipairs(folder:GetChildren()) do
+            if c:IsA("BasePart") and c.Name == "Cash" and not isUnderground(c) and not isBugged(c) then
+                local d = (HRP.Position - c.Position).Magnitude
+                if d < dist then closest = c; dist = d end
+            end
+        end
+        return closest
+    end
+    local function spamPrompt(prompt)
+        if not runningCash or not prompt then return end
+        if prompt:IsA("ProximityPrompt") and prompt.Enabled then
+            local origLOS = prompt.RequiresLineOfSight
+            prompt.RequiresLineOfSight = false; prompt.HoldDuration = 0
+            local st = os.clock()
+            while runningCash and os.clock() - st < 0.25 do
+                prompt:InputHoldBegin(); task.wait(0.02); prompt:InputHoldEnd(); task.wait(0.02)
+            end
+            prompt.RequiresLineOfSight = origLOS
+        end
+    end
+    local function destroySeatsLoop()
+        task.spawn(function()
+            while runningCash do
+                for _, p in ipairs(Workspace:GetDescendants()) do
+                    if p:IsA("Seat") or p:IsA("VehicleSeat") then p:Destroy() end
+                end
+                task.wait(5)
+            end
+        end)
+    end
+    local function collectCash()
+        while runningCash do
+            if not Char.Parent then
+                task.wait(3); Char = LP.Character or LP.CharacterAdded:Wait(); HRP = Char:WaitForChild("HumanoidRootPart")
+            end
+            local cash = getClosestCash()
+            if cash then
+                local allP = {}
+                for _, p in ipairs(Workspace:GetDescendants()) do
+                    if p:IsA("ProximityPrompt") and not cash:IsAncestorOf(p) then
+                        p.Enabled = false; table.insert(allP, p)
+                    end
+                end
+                teleportTween(cash.Position, 65)
+                while moving do task.wait() end
+                for _, pr in ipairs(cash:GetDescendants()) do
+                    if pr:IsA("ProximityPrompt") and pr.Enabled then spamPrompt(pr) end
+                end
+                for _, pr in ipairs(allP) do pr.Enabled = true end
+            else
+                teleportTween(Vector3.new(152, 8, -486), 50); task.wait(0.5)
+            end
+            task.wait(0.05)
+        end
+    end
+
+    Tabs.Farms:AddToggle("collectcash", { Title = "💸 Collect Cash", Default = false })
+    Options.collectcash:OnChanged(function(v)
+        runningCash = v
+        cameraEnabled = v
+        if v then destroySeatsLoop(); task.spawn(collectCash) end
+    end)
+
+    _G._cosmic_collectcash = function(v) runningCash = v; cameraEnabled = v end
+end)
+
+local dropRunning = false
+local dropAmount = 1000
+task.spawn(function()
+    local dropRemote = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/walletDropCash")
+    
+    Tabs.Farms:AddInput("dropamount", { Title = "Drop Amount (max 20000)", Default = "1000", Placeholder = "1000" })
+    Options.dropamount:OnChanged(function(s)
+        local v = tonumber(s)
+        if v and v >= 1 and v <= 20000 then dropAmount = v end
+    end)
+
+    Tabs.Farms:AddToggle("dropcash", { Title = "📤 Auto Drop Cash", Default = false })
+    Options.dropcash:OnChanged(function(v)
+        dropRunning = v
+        if v then
+            task.spawn(function()
+                while dropRunning do
+                    pcall(function() dropRemote:FireServer(dropAmount) end)
+                    task.wait(1)
+                end
+            end)
+        end
+    end)
+end)
+
+local runningATM = false
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local HRP = Char:WaitForChild("HumanoidRootPart")
+    local moving, noclipConnection
+    local cameraEnabled = false
+
+    LP.CharacterAdded:Connect(function(c) Char = c; HRP = c:WaitForChild("HumanoidRootPart") end)
+    RunService.RenderStepped:Connect(function()
+        if cameraEnabled and HRP and camera then
+            camera.CFrame = CFrame.new(HRP.Position + Vector3.new(0, 10, 0), HRP.Position + Vector3.new(0, -10, 5))
+        end
+    end)
+
+    local function enableNoclip(character)
+        return RunService.Stepped:Connect(function()
+            for _, p in ipairs(character:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end)
+    end
+    local function teleportTween(targetPos, speed)
+        moving = true; noclipConnection = enableNoclip(Char)
+        local fPos = targetPos + Vector3.new(0, 4, 0)
+        local dur = math.max((HRP.Position - fPos).Magnitude / speed, 0.3)
+        TweenService:Create(HRP, TweenInfo.new(dur, Enum.EasingStyle.Linear), {CFrame = CFrame.new(fPos)}):Play()
+        task.wait(dur); moving = false
+        if noclipConnection then noclipConnection:Disconnect(); noclipConnection = nil end
+    end
+    local function modifyDamageables()
+        local folder = Workspace:FindFirstChild("Damageables")
+        if folder then
+            for _, m in ipairs(folder:GetChildren()) do
+                for _, p in ipairs(m:GetDescendants()) do
+                    if p:IsA("BasePart") then
+                        p.Transparency = 1; p.Size = Vector3.new(1000, 1000, 1000); p.CanCollide = false
+                    end
+                end
+            end
+        end
+    end
+    local function autoPunch(dur)
+        local st = tick()
+        while tick() - st < dur and runningATM do
+            if ReplicatedStorage:FindFirstChild("PUNCHEVENT") then
+                ReplicatedStorage.PUNCHEVENT:FireServer(1)
+            end
+            task.wait(0.01)
+        end
+    end
+    local function destroySeatsLoop()
+        task.spawn(function()
+            while runningATM do
+                for _, p in ipairs(Workspace:GetDescendants()) do
+                    if p:IsA("Seat") or p:IsA("VehicleSeat") then p:Destroy() end
+                end
+                task.wait(5)
+            end
+        end)
+    end
+
+    Tabs.Farms:AddToggle("atmfarm", { Title = "🏧 ATM Farm", Default = false })
+    Options.atmfarm:OnChanged(function(v)
+        runningATM = v
+        cameraEnabled = v
+        if v then
+            modifyDamageables(); destroySeatsLoop()
+            task.spawn(function()
+                while runningATM do autoPunch(10); task.wait(0.5) end
+            end)
+            task.wait(2)
+            if _G._cosmic_collectcash then _G._cosmic_collectcash(true) end
+        else
+            cameraEnabled = false
+        end
+    end)
+end)
+
+local bankChecking = false
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local RootPart = Char:WaitForChild("HumanoidRootPart")
+    local Humanoid = Char:WaitForChild("Humanoid")
+    local inProcess, hasEscaped = false, false
+    local moving, noclipConnection
+    local safePoints = {
+        Vector3.new(894.467, 6.193, 2609.844),
+        Vector3.new(890.827, 4.761, 2605.365),
+        Vector3.new(884.827, 2.761, 2602.365)
+    }
+    local explodeWaitPos = CFrame.new(-61, 9, 627)
+
+    local function updateChar()
+        Char = LP.Character or LP.CharacterAdded:Wait()
+        RootPart = Char:WaitForChild("HumanoidRootPart"); Humanoid = Char:WaitForChild("Humanoid")
+    end
+    local function enableNoclip(character)
+        return RunService.Stepped:Connect(function()
+            for _, p in pairs(character:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end)
+    end
+    local function tweenToPosition(hrp, targetCFrame)
+        moving = true; noclipConnection = enableNoclip(hrp.Parent)
+        while moving do
+            local dir = targetCFrame.Position - hrp.Position
+            if dir.Magnitude <= 20 then
+                TweenService:Create(hrp, TweenInfo.new(0.35, Enum.EasingStyle.Linear), {CFrame = targetCFrame}):Play()
+                task.wait(0.35); break
+            end
+            TweenService:Create(hrp, TweenInfo.new(0.35, Enum.EasingStyle.Linear), {CFrame = hrp.CFrame + dir.Unit * 20}):Play()
+            task.wait(0.35)
+        end
+        moving = false
+        if noclipConnection then noclipConnection:Disconnect(); noclipConnection = nil end
+    end
+    local function teleportTo(pos)
+        if LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+            task.spawn(function() tweenToPosition(LP.Character.HumanoidRootPart, CFrame.new(pos)) end)
+        end
+    end
+    local function fireBankPrompt()
+        local bank = Workspace:FindFirstChild("BANK")
+        if not bank then return false end
+        local bp = bank:FindFirstChild("ButtonPanel"); if not bp then return false end
+        local pp = bp:FindFirstChild("PromptPart"); if not pp then return false end
+        local prox = pp:FindFirstChild("ProximityPrompt"); if not prox then return false end
+        teleportTo(explodeWaitPos.Position); task.wait(2)
+        fireproximityprompt(prox); return true
+    end
+    local function grabAllCash()
+        local bank = Workspace:FindFirstChild("BANK"); if not bank then return end
+        local mbf = bank:FindFirstChild("MoneyBoxes"); if not mbf then return end
+        for _, mb in pairs(mbf:GetChildren()) do
+            if mb.Name == "MoneyBox" and mb:IsA("Model") then
+                local pp = mb:FindFirstChild("PromptPart")
+                if pp then
+                    local prox = pp:FindFirstChild("ProximityPrompt")
+                    if prox then fireproximityprompt(prox) end
+                end
+            end
+        end
+    end
+    local function vaultIsClosed()
+        local bank = Workspace:FindFirstChild("BANK"); if not bank then return true end
+        return bank:FindFirstChild("MoneyBoxes") == nil
+    end
+    local function hasMoneyBoxes()
+        local bank = Workspace:FindFirstChild("BANK"); if not bank then return false end
+        local mbf = bank:FindFirstChild("MoneyBoxes"); if not mbf then return false end
+        return #mbf:GetChildren() > 0
+    end
+    local function safeAFKTeleport()
+        for _, pt in ipairs(safePoints) do teleportTo(pt); task.wait(2) end
+    end
+    local function waitForMB()
+        while bankChecking do if hasMoneyBoxes() then return true end; task.wait(0.5) end
+        return false
+    end
+    local function grabCashAtPositions()
+        local positions = {Vector3.new(918, 3, 2590), Vector3.new(926, 2, 2612), Vector3.new(905, 2, 2607), Vector3.new(951, 3, 2608)}
+        for _, pos in ipairs(positions) do
+            if not bankChecking then break end
+            teleportTo(pos); grabAllCash(); task.wait(1)
+        end
+    end
+    local function startFarming()
+        hasEscaped = false; inProcess = false
+        task.spawn(function()
+            while bankChecking do
+                if Char and RootPart then
+                    local tn = LP.Team and LP.Team.Name or "No Team"
+                    if tn == "Escaped" and not hasEscaped then
+                        teleportTo(Vector3.new(918.505, 6.004, 2593.403)); task.wait(2); hasEscaped = true
+                    elseif tn ~= "Escaped" and not hasEscaped then
+                        teleportTo(Vector3.new(851, 5, 534)); task.wait(2)
+                        teleportTo(Vector3.new(918.505, 6.004, 2593.403)); task.wait(2); hasEscaped = true
+                    end
+                end
+                task.wait(2)
+            end
+        end)
+        task.spawn(function()
+            while bankChecking do
+                if hasEscaped and not inProcess then
+                    if vaultIsClosed() then
+                        inProcess = true
+                        teleportTo(Vector3.new(918, 3, 2590)); fireBankPrompt()
+                        if waitForMB() then
+                            grabCashAtPositions(); safeAFKTeleport()
+                            while not vaultIsClosed() and bankChecking do task.wait(0.5) end
+                            task.wait(30)
+                        end
+                        inProcess = false
+                    else safeAFKTeleport(); task.wait(10) end
+                end
+                task.wait(5)
+            end
+        end)
+    end
+
+    LP.CharacterAdded:Connect(updateChar)
+    Tabs.Farms:AddToggle("bankfarm", { Title = "🏦 Bank Farm", Default = false })
+    Options.bankfarm:OnChanged(function(v)
+        bankChecking = v
+        if v then startFarming()
+        else if Humanoid then Humanoid.PlatformStand = false end end
+    end)
+end)
+
+local flySpeed = 50
+local flyActive = false
+task.spawn(function()
+    local Char = LP.Character or LP.CharacterAdded:Wait()
+    local Humanoid = Char:WaitForChild("Humanoid")
+    local HRP = Char:WaitForChild("HumanoidRootPart")
+    local Keys = {W=false, A=false, S=false, D=false, Space=false, LeftShift=false}
+    local vel, align, att
+
+    local function setupForces()
+        att = Instance.new("Attachment", HRP)
+        vel = Instance.new("LinearVelocity"); vel.Attachment0 = att; vel.MaxForce = math.huge
+        vel.RelativeTo = Enum.ActuatorRelativeTo.World; vel.Parent = HRP
+        align = Instance.new("AlignOrientation"); align.Attachment0 = att
+        align.Mode = Enum.OrientationAlignmentMode.OneAttachment; align.MaxTorque = math.huge
+        align.Responsiveness = 200; align.Parent = HRP
+    end
+    local function cleanupForces()
+        if vel then vel:Destroy(); vel = nil end
+        if align then align:Destroy(); align = nil end
+        if att then att:Destroy(); att = nil end
+    end
+    local function getMoveVector()
+        local move = Vector3.zero
+        if Keys.W then move += camera.CFrame.LookVector end
+        if Keys.S then move -= camera.CFrame.LookVector end
+        if Keys.A then move -= camera.CFrame.RightVector end
+        if Keys.D then move += camera.CFrame.RightVector end
+        if Keys.Space then move += Vector3.new(0, 1, 0) end
+        if Keys.LeftShift then move -= Vector3.new(0, 1, 0) end
+        if move.Magnitude > 0 then move = move.Unit end
+        return move
+    end
+    local function startFly()
+        if flyActive or not HRP or not Humanoid then return end
+        setupForces(); Humanoid.PlatformStand = true; flyActive = true
+        RunService:BindToRenderStep("CosmicFly", Enum.RenderPriority.Character.Value + 1, function()
+            if not flyActive or not vel or not align then return end
+            vel.VectorVelocity = getMoveVector() * flySpeed
+            local look = camera.CFrame.LookVector
+            align.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(look.X, 0, look.Z))
+        end)
+    end
+    local function stopFly()
+        if not flyActive then return end
+        RunService:UnbindFromRenderStep("CosmicFly")
+        cleanupForces(); Humanoid.PlatformStand = false; flyActive = false
+    end
+
+    Tabs.Misc:AddSlider("flyspeed", { Title = "Fly Speed", Min = 10, Max = 500, Default = 50, Rounding = 0 })
+    Options.flyspeed:OnChanged(function(v) flySpeed = v end)
+
+    Tabs.Misc:AddToggle("fly", { Title = "✈️ Fly [X]", Default = false })
+    Options.fly:OnChanged(function(v) if v then startFly() else stopFly() end end)
+
+    UIS.InputBegan:Connect(function(i, gp)
+        if gp or _G.keybindsBlocked then return end
+        local k = i.KeyCode
+        if k == Enum.KeyCode.X then
+            if flyActive then stopFly() else startFly() end
+        elseif Keys[k.Name] ~= nil then Keys[k.Name] = true end
+    end)
+    UIS.InputEnded:Connect(function(i, gp)
+        if gp then return end
+        local k = i.KeyCode
+        if Keys[k.Name] ~= nil then Keys[k.Name] = false end
+    end)
+    LP.CharacterAdded:Connect(function(c)
+        stopFly(); Char = c; Humanoid = c:WaitForChild("Humanoid"); HRP = c:WaitForChild("HumanoidRootPart")
+    end)
+end)
+
+local speedVal = 50
+local speedEnabled = false
+local speedConn
+task.spawn(function()
+    local function startMoving(char, speed)
+        local HRP = char:WaitForChild("HumanoidRootPart")
+        speedConn = RunService.RenderStepped:Connect(function(dt)
+            local md = char.Humanoid.MoveDirection
+            if md.Magnitude > 0 then HRP.CFrame = HRP.CFrame + md.Unit * speed * dt end
+        end)
+    end
+    local function stopMoving() if speedConn then speedConn:Disconnect(); speedConn = nil end end
+
+    Tabs.Misc:AddSlider("speedval", { Title = "Speed Value", Min = 16, Max = 500, Default = 50, Rounding = 0 })
+    Options.speedval:OnChanged(function(v) speedVal = v end)
+
+    Tabs.Misc:AddToggle("speed", { Title = "⚡ Speed [Z]", Default = false })
+    Options.speed:OnChanged(function(v)
+        speedEnabled = v
+        local char = LP.Character
+        if char and char:FindFirstChild("Humanoid") and char:FindFirstChild("HumanoidRootPart") then
+            if v then startMoving(char, speedVal) else stopMoving() end
+        end
+    end)
+
+    UIS.InputBegan:Connect(function(i, gp)
+        if gp or _G.keybindsBlocked then return end
+        if i.KeyCode == Enum.KeyCode.Z then
+            speedEnabled = not speedEnabled
+            local char = LP.Character
+            if char and char:FindFirstChild("HumanoidRootPart") then
+                if speedEnabled then startMoving(char, speedVal) else stopMoving() end
+            end
+        end
+    end)
+    LP.CharacterAdded:Connect(function() stopMoving(); speedEnabled = false end)
+end)
+
+local noclipEnabled = false
+local noclipConn
+task.spawn(function()
+    local function setCol(enabled)
+        local char = LP.Character
+        if not char then return end
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") then p.CanCollide = enabled end
+        end
+    end
+    local function toggle()
+        noclipEnabled = not noclipEnabled
+        if noclipEnabled then
+            setCol(false)
+            if noclipConn then noclipConn:Disconnect() end
+            noclipConn = RunService.RenderStepped:Connect(function() setCol(false) end)
+        else
+            if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
+            setCol(true)
+        end
+    end
+    Tabs.Misc:AddToggle("noclip", { Title = "👻 No-Clip [J]", Default = false })
+    Options.noclip:OnChanged(function(v)
+        noclipEnabled = v
+        if v then setCol(false)
+            if noclipConn then noclipConn:Disconnect() end
+            noclipConn = RunService.RenderStepped:Connect(function() setCol(false) end)
+        else
+            if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
+            setCol(true)
+        end
+    end)
+    UIS.InputBegan:Connect(function(i, g)
+        if g or _G.keybindsBlocked then return end
+        if i.KeyCode == Enum.KeyCode.J then toggle() end
+    end)
+    LP.CharacterAdded:Connect(function()
+        if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
+        if noclipEnabled then
+            task.wait(0.1); setCol(false)
+            noclipConn = RunService.RenderStepped:Connect(function() setCol(false) end)
+        end
+    end)
+end)
+
+local infJumpEnabled = false
+Tabs.Misc:AddToggle("infjump", { Title = "🦘 Infinite Jump", Default = false })
+Options.infjump:OnChanged(function(v) infJumpEnabled = v end)
+UIS.JumpRequest:Connect(function()
+    if not infJumpEnabled then return end
+    local char = LP.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum and hum.Health > 0 then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+
+local antiAfkEnabled = false
+LP.Idled:Connect(function()
+    if antiAfkEnabled then
+        game:GetService("VirtualUser"):Button2Down(Vector2.new(0, 0), camera.CFrame)
+        task.wait(1)
+        game:GetService("VirtualUser"):Button2Up(Vector2.new(0, 0), camera.CFrame)
+    end
+end)
+Tabs.Misc:AddToggle("antiafk", { Title = "🕐 Anti AFK", Default = false })
+Options.antiafk:OnChanged(function(v) antiAfkEnabled = v end)
+
+local barriersRemoved = false
+task.spawn(function()
+    local lockZones = {}
+    local function removeTI(part)
+        if part and part:IsA("BasePart") then
+            for _, ti in ipairs(part:GetDescendants()) do
+                if ti:IsA("TouchTransmitter") then ti:Destroy() end
+            end
+        end
+    end
+    local function processHouses()
+        local folder = Workspace:FindFirstChild("PresetHousesPlots")
+        if folder then
+            for _, house in ipairs(folder:GetChildren()) do
+                local lz = house:FindFirstChild("LockZone")
+                if lz then removeTI(lz); table.insert(lockZones, lz) end
+            end
+        end
+    end
+    local function processMansion()
+        local mansion = Workspace:FindFirstChild("Mansion")
+        if mansion then
+            local det = mansion:FindFirstChild("MansionDetector")
+            if det then removeTI(det); det.CanCollide = not barriersRemoved end
+            local ext = mansion:FindFirstChild("MansionExtensionDetector")
+            if ext then removeTI(ext); ext.CanCollide = not barriersRemoved end
+        end
+    end
+    local function updateZones()
+        for _, p in ipairs(lockZones) do
+            if p and p:IsA("BasePart") then
+                p.Transparency = barriersRemoved and 1 or 0.35
+                p.CanCollide = not barriersRemoved
+            end
+        end
+    end
+    Tabs.Misc:AddToggle("barriers", { Title = "🚪 Remove House & Mansion Barriers", Default = false })
+    Options.barriers:OnChanged(function(v) barriersRemoved = v; processHouses(); processMansion(); updateZones() end)
+end)
+
+Tabs.Misc:AddToggle("disablekeys", { Title = "⌨️ Disable Keybinds", Default = false })
+Options.disablekeys:OnChanged(function(v) _G.keybindsBlocked = v end)
+
+Tabs.Misc:AddButton({ Title = "🗺️ Open Teleport GUI", Callback = function()
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/wiet3252/WIET/refs/heads/main/Baddies%20TeleportScript.lua"))()
+    end)
+end })
+
+-- ═══════════════════════════════════════════════════════════════
+-- OP TOOLS TAB
+-- ═══════════════════════════════════════════════════════════════
+local flingEnabled = false
+Tabs.OPTools:AddToggle("fling", { Title = "💥 Fling", Default = false })
+Options.fling:OnChanged(function(v)
+    flingEnabled = v
+    if v then
+        task.spawn(function()
+            local movel = 0.1
+            while flingEnabled do
+                RunService.Heartbeat:Wait()
+                local c = LP.Character
+                local hrp = c and c:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local vel = hrp.Velocity
+                    hrp.Velocity = vel * 10000 + Vector3.new(0, 10000, 0)
+                    RunService.RenderStepped:Wait()
+                    hrp.Velocity = vel
+                    RunService.Stepped:Wait()
+                    hrp.Velocity = vel + Vector3.new(0, movel, 0)
+                    movel = -movel
+                end
+            end
+        end)
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════════
+-- MACRO TAB
+-- ═══════════════════════════════════════════════════════════════
+local TOOL_ORDER = {
+    "Golden Snowball Launcher",
+    "Snowball Launcher",
+    "Loveboard"
+}
+local snowballDebounce = false
+local snowballCharacter, snowballBackpack
+local TAP_FINGER = 9
+local VIM = game:GetService("VirtualInputManager")
+
+local function loadSnowballChar(char)
+    snowballCharacter = char
+    snowballBackpack = LP:WaitForChild("Backpack")
+end
+if LP.Character then loadSnowballChar(LP.Character)
+else loadSnowballChar(LP.CharacterAdded:Wait()) end
+LP.CharacterAdded:Connect(loadSnowballChar)
+
+local function tapCenter()
+    local vp = camera.ViewportSize
+    VIM:SendTouchEvent(TAP_FINGER, Enum.UserInputState.Begin.Value, vp.X * 0.5, vp.Y * 0.5)
+    task.wait(0.01)
+    VIM:SendTouchEvent(TAP_FINGER, Enum.UserInputState.End.Value, vp.X * 0.5, vp.Y * 0.5)
+end
+
+local function runSnowballCombo()
+    if snowballDebounce then return end
+    snowballDebounce = true
+    for _, name in ipairs(TOOL_ORDER) do
+        local tool = snowballBackpack:FindFirstChild(name) or (snowballCharacter and snowballCharacter:FindFirstChild(name))
+        if not tool then
+            for _, obj in ipairs(snowballBackpack:GetChildren()) do
+                if obj:IsA("Tool") and string.find(string.lower(obj.Name), string.lower(name)) then
+                    tool = obj; break
+                end
+            end
+        end
+        if tool and snowballCharacter then
+            local hum = snowballCharacter:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum:EquipTool(tool)
+                RunService.RenderStepped:Wait()
+                tool:Activate()
+                tapCenter()
+            end
+        end
+        task.wait(0.05)
+    end
+    snowballDebounce = false
+end
+
+Tabs.Macro:AddButton({ Title = "❄️ Snowball Macro [C]", Callback = runSnowballCombo })
+
+UIS.InputBegan:Connect(function(input, gp)
+    if gp or _G.keybindsBlocked then return end
+    if input.KeyCode == Enum.KeyCode.C then runSnowballCombo() end
+end)
+
+-- ═══════════════════════════════════════════════════════════════
+-- Launch
+-- ═══════════════════════════════════════════════════════════════
+Window:SelectTab(1)
+Fluent:Notify({ Title = "Cosmic Script", Content = "Loaded successfully.", Duration = 5 })
